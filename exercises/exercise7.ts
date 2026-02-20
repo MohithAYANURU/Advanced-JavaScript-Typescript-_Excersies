@@ -45,32 +45,63 @@ import { logError } from "./logger.js"
 // ============================================================================
 
 export function exercise7_CurrencyConfusion() {
+	type Currency = "USD" | "EUR" | "GBP"
+
+	class Money {
+		private constructor(
+			private readonly cents: number, // always stored in smallest unit
+			public readonly currency: Currency,
+		) {}
+
+		static fromDollars(amount: number, currency: Currency): Money {
+			return new Money(Math.round(amount * 100), currency)
+		}
+		static fromCents(cents: number, currency: Currency): Money {
+			if (!Number.isInteger(cents)) throw new Error("Cents must be integer")
+			return new Money(cents, currency)
+		}
+
+		add(other: Money): Money {
+			if (this.currency !== other.currency)
+				throw new Error("Cannot add different currencies")
+			return new Money(this.cents + other.cents, this.currency)
+		}
+
+		format(): string {
+			return `$${(this.cents / 100).toFixed(2)}`
+		}
+  }
 	type MenuItem = {
 		name: string
-		price: number // In what currency? Cents? Dollars?
+		price: Money // In what currency? Cents? Dollars?
 	}
+    try {
+		const burger: MenuItem = {
+			name: "Burger",
+			price: Money.fromDollars(12.5, "USD"),
+		}
+	
 
-	const burger: MenuItem = {
-		name: "Burger",
-		price: 12.5, // Is this $12.50 or 12.5 cents?
+		const pizza: MenuItem = {
+			name: "Pizza",
+			price: Money.fromCents(1850, "USD"),
 	}
-
-	const pizza: MenuItem = {
-		name: "Pizza",
-		price: 1850, // Is this $18.50 or $1850?
-	}
+// Calculations produce unexpected results
+	const total = burger.price.add(pizza.price) // 12.5 + 1850 = 1862.5
+	const formattedTotal = total.format() // $1862.50 ??
+	console.log(`Total cost: ${formattedTotal}`)
+}	catch (error) {
 
 	// TODO: Replace `number` with a Money Value Object.
 	// Force a single canonical representation (e.g., cents) so that
 	// adding burger.price + pizza.price always means the same thing.
 
-	// Calculations produce unexpected results
-	const total = burger.price + pizza.price // 12.5 + 1850 = 1862.5
-	const formattedTotal = `$${total.toFixed(2)}` // $1862.50 ??
-
+	
 	logError(7, "Currency unit confusion leads to calculation errors", {
-		items: [burger, pizza],
-		calculatedTotal: formattedTotal,
-		issue: "Are prices in dollars or cents? TypeScript doesn't know!",
+		error: (error as Error).message,
+		issue: "The domain successfully prevented invalid money values from being created."
 	})
-}
+}}
+
+
+exercise7_CurrencyConfusion();

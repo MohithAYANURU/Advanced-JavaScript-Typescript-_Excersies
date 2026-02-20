@@ -11,31 +11,31 @@ import { logError } from "./logger.js"
 // that owns its own validation AND its own logic.
 //
 // HINT - Value Object with behavior:
-//   type Hour = number & { readonly __brand: unique symbol }
-//   function createHour(h: number): Hour {
-//       if (!Number.isInteger(h) || h < 0 || h > 23)
-//           throw new Error("Hour must be 0-23")
-//       return h as Hour
-//   }
+//   type Hour = number & { readonly __brand: unique symbol }
+//   function createHour(h: number): Hour {
+//       if (!Number.isInteger(h) || h < 0 || h > 23)
+//           throw new Error("Hour must be 0-23")
+//       return h as Hour
+//   }
 //
-//   class OperatingHours {
-//       private constructor(
-//           public readonly opens: Hour,
-//           public readonly closes: Hour,
-//       ) {}
+//   class OperatingHours {
+//       private constructor(
+//           public readonly opens: Hour,
+//           public readonly closes: Hour,
+//       ) {}
 //
-//       static create(opens: number, closes: number): OperatingHours {
-//           return new OperatingHours(createHour(opens), createHour(closes))
-//       }
+//       static create(opens: number, closes: number): OperatingHours {
+//           return new OperatingHours(createHour(opens), createHour(closes))
+//       }
 //
-//       isOpenAt(hour: Hour): boolean {
-//           // Handles midnight crossover correctly
-//           if (this.opens <= this.closes) {
-//               return hour >= this.opens && hour < this.closes
-//           }
-//           return hour >= this.opens || hour < this.closes
-//       }
-//   }
+//       isOpenAt(hour: Hour): boolean {
+//           // Handles midnight crossover correctly
+//           if (this.opens <= this.closes) {
+//               return hour >= this.opens && hour < this.closes
+//           }
+//           return hour >= this.opens || hour < this.closes
+//       }
+//   }
 //
 // KEY INSIGHT: In DDD, domain logic lives inside the domain objects, not in
 // external utility functions. OperatingHours knows how to answer "am I open?"
@@ -43,43 +43,80 @@ import { logError } from "./logger.js"
 // ============================================================================
 
 export function exercise6_TemporalLogic() {
-	type Restaurant = {
-		name: string
-		opensAt: number // Hours (0-23)
-		closesAt: number // Hours (0-23)
-	}
+    type Hour = number & { readonly __brand: unique symbol }
 
-	const restaurant: Restaurant = {
-		name: "Joe's Diner",
-		opensAt: 22, // Opens at 10 PM
-		closesAt: 6, // Closes at 6 AM - crosses midnight!
-	}
+    function createHour(h: number): Hour {
+        if (!Number.isInteger(h) || h < 0 || h > 23)
+            throw new Error("Hour must be 0-23")
+        return h as Hour
+    }
 
-	// Simple check fails for overnight restaurants
-	const isOpen = (hour: number): boolean => {
-		return hour >= restaurant.opensAt && hour <= restaurant.closesAt
-	}
+    class OperatingHours {
+        private constructor(
+            public readonly opens: Hour,
+            public readonly closes: Hour,
+        ) {}
 
-	// TODO: Replace the raw numbers with an OperatingHours Value Object.
-	// Move the isOpen logic INSIDE the Value Object so it correctly handles
-	// overnight spans and rejects invalid hours at construction time.
+        static create(opens: number, closes: number): OperatingHours {
+            return new OperatingHours(createHour(opens), createHour(closes))
+        }
 
-	logError(6, "Operating hours logic broken for overnight restaurants", {
-		restaurant,
-		testHour: 2, // 2 AM should be open
-		isOpenCalculated: isOpen(2), // Returns false incorrectly
-		issue: "Simple comparison fails when hours cross midnight!",
-	})
+        isOpenAt(hour: Hour): boolean {
+            // Handles midnight crossover correctly
+            // If opening is 22 and closing is 6, it's open if hour >= 22 OR hour < 6
+            if (this.opens <= this.closes) {
+                return hour >= this.opens && hour < this.closes
+            }
+            return hour >= this.opens || hour < this.closes
+        }
+    }
 
-	// Also accepts invalid hours
-	const brokenRestaurant: Restaurant = {
-		name: "Broken Cafe",
-		opensAt: 25, // Silent bug! Invalid hour
-		closesAt: -5, // Silent bug! Invalid hour
-	}
+    type Restaurant = {
+        name: string
+        hours: OperatingHours
+    }
 
-	logError(6, "Invalid hours accepted without validation", {
-		restaurant: brokenRestaurant,
-		issue: "Hours should be 0-23 only!",
-	})
+    
+    try {
+        const restaurant: Restaurant = {
+            name: "Joe's Diner",
+            hours: OperatingHours.create(22, 6), // Opens 10 PM, Closes 6 AM
+        }
+
+        const testHour = createHour(2) 
+        const isOpenCalculated = restaurant.hours.isOpenAt(testHour)
+
+        if (!isOpenCalculated) {
+            logError(6, "Operating hours logic broken for overnight restaurants", {
+                restaurant: restaurant.name,
+                testHour,
+                isOpenCalculated,
+                issue: "Simple comparison fails when hours cross midnight!",
+            })
+        } else {
+            console.log(`Success: ${restaurant.name} is correctly open at ${testHour}:00`)
+        }
+    } catch (error) {
+        logError(6, "Unexpected error in overnight test", { error: (error as Error).message })
+    }
+
+    
+    try {
+        const brokenRestaurant = {
+            name: "Broken Cafe",
+            hours: OperatingHours.create(25, -5), // Should throw here
+        }
+    } catch (error) {
+        logError(6, "Invalid hours accepted without validation", {
+            error: (error as Error).message,
+            issue: "Hours should be 0-23 only!",
+        })
+    }
+
+    // TODO: Replace the raw numbers with an OperatingHours Value Object.
+    // Move the isOpen logic INSIDE the Value Object so it correctly handles
+    // overnight spans and rejects invalid hours at construction time.
 }
+
+
+exercise6_TemporalLogic();

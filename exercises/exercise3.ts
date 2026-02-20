@@ -36,36 +36,63 @@ import { logError } from "./logger.js"
 // ============================================================================
 
 export function exercise3_StringConfusion() {
+	type Email = string & { readonly __brand: unique symbol }
+	type Phone = string & { readonly __brand: unique symbol }
+	type CustomerName = string & { readonly __brand: unique symbol }
+
+		function createEmail(s: string): Email {
+	    	if (!/^[^@]+@[^@]+\.[^@]+$/.test(s)) throw new Error("Invalid email")
+	    	return s as Email
+  }
+
+
+		function createPhone(s:string): Phone {
+			if (!/^\d[\d\-]{6,}$/.test(s)) throw new Error("Invalid phone")
+			return s as Phone
+		}
+
+		function createCustomerName(s:string): CustomerName {
+			if (s.trim().length === 0) throw new Error("Name cannot be empty")
+			return s.trim() as CustomerName
+		}
+
 	type Customer = {
-		name: string
-		email: string
-		phone: string
+		name: CustomerName
+		email: Email
+		phone: Phone
 	}
 
 	// TypeScript sees all strings as the same!
-	const customer: Customer = {
-		name: "john@example.com", // Silent bug! Email in name field
-		email: "John Doe", // Silent bug! Name in email field
-		phone: "555-PIZZA", // Silent bug! Letters in phone field
+	try{
+		const customer: Customer = {
+			name: createCustomerName("john@example.com"), // Silent bug! Email in name field
+			email: createEmail("John Doe"), // Silent bug! Name in email field
+			phone: createPhone("555-PIZZA"), // Silent bug! Letters in phone field
 	}
+	}	catch (error) {	
+		logError(3, "Invalid customer data - fields mixed up", {
+			error: (error as Error).message,
+			issue: "The domain successfully prevented invalid customer data from being created."
+		})
+	}
+	
 
 	// TODO: Create separate branded types (Email, Phone, CustomerName) so
 	// that swapping values between fields becomes a compile-time error.
 
-	logError(3, "Fields mixed up - all are strings, TypeScript doesn't care", {
-		customer,
-		issue: "Email, phone, and name are all 'string' - no semantic distinction!",
-	})
-
+	
 	// Even worse - empty strings pass validation
-	const emptyCustomer: Customer = {
-		name: "",
-		email: "",
-		phone: "",
+	try {
+		const emptyCustomer: Customer = {
+			name: createCustomerName(""),
+			email: createEmail(""),
+			phone: createPhone(""),
 	}
-
-	logError(3, "Empty strings accepted everywhere", {
-		customer: emptyCustomer,
-		issue: "Required fields should not be empty!",
-	})
+}	catch (error) {
+        logError(3, "Empty strings prevented by validation", {
+            issue: (error as Error).message,
+        })
+    }
 }
+
+exercise3_StringConfusion();

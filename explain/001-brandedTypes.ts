@@ -5,6 +5,9 @@
 // 4. Type safety and compile-time checks
 // 5. Factory functions
 
+import { error } from "console"
+import { validateHeaderName } from "http"
+
 /* Martin: check previos knowledge here  */
 
 /*  RESTAURANT DOMAIN   */
@@ -39,9 +42,39 @@ console.log(`Total cost: $${total}`)
 
 // TODO: 4. add try-catch blocks around the calls to makePrice and makeQuantity to handle potential validation errors gracefully, ensuring that the application can respond appropriately to invalid inputs without crashing.
 
-/*
-/*
-/*
+
+type EUR0= number
+const makePrice=(value : number) => {
+	if (value < 0 ) throw new Error("price cannot be negative")
+		return value
+}
+
+
+const makeQuantity=(value :number) =>{
+	if (value<=0) throw new Error("price cannot be negative")
+		return value
+}
+
+try{
+	const total= calculatePrice(makePrice(10), makeQuantity(3))
+	console.log(total);
+}
+catch(error){
+	console.log();
+
+}
+
+
+/**
+ * 
+ */
+
+type price=number
+type quantity=number
+
+
+
+
 /*
 /*
 /*
